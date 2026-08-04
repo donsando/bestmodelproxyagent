@@ -1,0 +1,472 @@
+server:
+  host: "0.0.0.0"
+  port: 6389
+  log_level: "info"
+  request_timeout: 120  # seconds — passed to provider HTTP clients
+
+# ============================================================================
+# PRIVACY — local_offline behavior
+# ============================================================================
+# If a prompt is classified as local_offline but no local provider (Ollama)
+# is available, the router REFUSES to send it to the cloud by default.
+# The user can authorize a cloud fallback explicitly in the prompt using
+# one of the override keywords below (case-insensitive).
+privacy:
+  local_offline:
+    cloud_fallback_default: false
+    override_keywords:
+      - "cloud fallback permitido"
+      - "cloud_fallback: true"
+      - "fallback cloud"
+      - "usa cloud si no hay modelo local"
+      - "usa la nube si no hay local"
+      - "puedes usar la nube"
+      - "cloud fallback allowed"
+
+# ============================================================================
+# PROVIDERS
+# ============================================================================
+providers:
+  anthropic:
+    type: "anthropic"
+    api_key: "${ANTHROPIC_API_KEY}"
+    models:
+      # Opus line (most capable)
+      claude-opus-5:
+        display_name: "Claude Opus 5"
+        cost_per_mtok_input: 15.0
+        cost_per_mtok_output: 75.0
+      claude-opus-5-fast:
+        display_name: "Claude Opus 5 Fast"
+        cost_per_mtok_input: 12.0
+        cost_per_mtok_output: 60.0
+      claude-opus-4-8:
+        display_name: "Claude Opus 4.8"
+        cost_per_mtok_input: 10.0
+        cost_per_mtok_output: 50.0
+      claude-opus-4-8-fast:
+        display_name: "Claude Opus 4.8 Fast"
+        cost_per_mtok_input: 8.0
+        cost_per_mtok_output: 40.0
+      claude-opus-4-7:
+        display_name: "Claude Opus 4.7"
+        cost_per_mtok_input: 10.0
+        cost_per_mtok_output: 50.0
+      claude-opus-4-7-fast:
+        display_name: "Claude Opus 4.7 Fast"
+        cost_per_mtok_input: 8.0
+        cost_per_mtok_output: 40.0
+      claude-opus-4-6:
+        display_name: "Claude Opus 4.6"
+        cost_per_mtok_input: 10.0
+        cost_per_mtok_output: 50.0
+      claude-opus-4-6-fast:
+        display_name: "Claude Opus 4.6 Fast"
+        cost_per_mtok_input: 8.0
+        cost_per_mtok_output: 40.0
+      claude-opus-4-5:
+        display_name: "Claude Opus 4.5"
+        cost_per_mtok_input: 10.0
+        cost_per_mtok_output: 50.0
+      claude-opus-4-5-20251101:
+        display_name: "Claude Opus 4.5 (2025-11-01)"
+        cost_per_mtok_input: 10.0
+        cost_per_mtok_output: 50.0
+      
+      # Sonnet line (balanced)
+      claude-sonnet-5:
+        display_name: "Claude Sonnet 5"
+        cost_per_mtok_input: 3.0
+        cost_per_mtok_output: 15.0
+      claude-sonnet-4-6:
+        display_name: "Claude Sonnet 4.6"
+        cost_per_mtok_input: 3.0
+        cost_per_mtok_output: 15.0
+      claude-sonnet-4-5:
+        display_name: "Claude Sonnet 4.5"
+        cost_per_mtok_input: 3.0
+        cost_per_mtok_output: 15.0
+      claude-sonnet-4-5-20250929:
+        display_name: "Claude Sonnet 4.5 (2025-09-29)"
+        cost_per_mtok_input: 3.0
+        cost_per_mtok_output: 15.0
+      
+      # Fable line (lightweight/fast reasoning)
+      claude-fable-5:
+        display_name: "Claude Fable 5"
+        cost_per_mtok_input: 0.3
+        cost_per_mtok_output: 1.5
+      
+      # Haiku line (fastest/cheapest)
+      claude-haiku-4-5:
+        display_name: "Claude Haiku 4.5"
+        cost_per_mtok_input: 0.80
+        cost_per_mtok_output: 4.0
+      claude-haiku-4-5-20251001:
+        display_name: "Claude Haiku 4.5 (2025-10-01)"
+        cost_per_mtok_input: 0.80
+        cost_per_mtok_output: 4.0
+
+  deepseek:
+    type: "openai_compat"
+    base_url: "https://api.deepseek.com/v1"
+    api_key: "${DEEPSEEK_API_KEY}"
+    models:
+      deepseek-v4-pro:
+        display_name: "DeepSeek V4 Pro"
+        cost_per_mtok_input: 0.435
+        cost_per_mtok_output: 0.87
+
+  # ==========================================================================
+  # OpenCode Zen — AI gateway with many curated models.
+  # Only the models served at /zen/v1/chat/completions are OpenAI-compatible
+  # and usable here (DeepSeek, MiniMax, GLM, Kimi, and the free models).
+  # Claude/Qwen use /messages (Anthropic format) and GPT/Grok use /responses
+  # (OpenAI Responses API) — those are NOT included in this openai_compat block.
+  # Get your API key at https://opencode.ai/auth and set OPENCODE_API_KEY.
+  # ==========================================================================
+  opencode_zen:
+    type: "openai_compat"
+    base_url: "https://opencode.ai/zen/v1"
+    api_key: "${OPENCODE_API_KEY}"
+    models:
+      # --- Free models (great for Tier 1 / quick tasks) ---
+      big-pickle:
+        display_name: "Big Pickle (Free)"
+        cost_per_mtok_input: 0.0
+        cost_per_mtok_output: 0.0
+      deepseek-v4-flash-free:
+        display_name: "DeepSeek V4 Flash (Free)"
+        cost_per_mtok_input: 0.0
+        cost_per_mtok_output: 0.0
+      # --- Cheap paid ---
+      deepseek-v4-flash:
+        display_name: "DeepSeek V4 Flash"
+        cost_per_mtok_input: 0.14
+        cost_per_mtok_output: 0.28
+      minimax-m2.7:
+        display_name: "MiniMax M2.7"
+        cost_per_mtok_input: 0.30
+        cost_per_mtok_output: 1.20
+      # --- Balanced / coding ---
+      deepseek-v4-pro:
+        display_name: "DeepSeek V4 Pro (Zen)"
+        cost_per_mtok_input: 1.74
+        cost_per_mtok_output: 3.48
+      kimi-k2.7-code:
+        display_name: "Kimi K2.7 Code"
+        cost_per_mtok_input: 0.95
+        cost_per_mtok_output: 4.00
+      # --- Debug / review ---
+      glm-5.2:
+        display_name: "GLM 5.2"
+        cost_per_mtok_input: 1.40
+        cost_per_mtok_output: 4.40
+      # --- Research / specialized ---
+      kimi-k3:
+        display_name: "Kimi K3"
+        cost_per_mtok_input: 3.00
+        cost_per_mtok_output: 15.00
+
+  # ==========================================================================
+  # LOCAL MODELS via Ollama — DISABLED by default.
+  # To enable:
+  #   1. brew install ollama
+  #   2. ollama pull deepseek-coder-v2:16b
+  #   3. Uncomment this block
+  #   4. curl -X POST http://localhost:6389/reload
+  # ==========================================================================
+  # local_ollama:
+  #   type: "openai_compat"
+  #   base_url: "http://localhost:11434/v1"
+  #   api_key: "ollama"
+  #   models:
+  #     deepseek-coder-v2:16b:
+  #       display_name: "DeepSeek Coder V2 16B (Local)"
+  #       cost_per_mtok_input: 0.0
+  #       cost_per_mtok_output: 0.0
+  #     qwen2.5-coder:14b:
+  #       display_name: "Qwen 2.5 Coder 14B (Local)"
+  #       cost_per_mtok_input: 0.0
+  #       cost_per_mtok_output: 0.0
+
+# ============================================================================
+# TIERS (Cost/Quality Trade-offs)
+# ============================================================================
+tiers:
+  1:
+    name: "⚡ Fast & Cheap"
+    preferred: ["deepseek-v4-flash-free", "deepseek-v4-flash", "big-pickle"]
+    fallback: ["deepseek-v4-pro", "claude-haiku-4-5"]
+    default_params:
+      min_max_tokens: 512
+      thinking: false
+  2:
+    name: "💻 Balanced"
+    preferred: ["claude-sonnet-5", "kimi-k2.7-code", "deepseek-v4-pro"]
+    fallback: ["claude-opus-5"]
+    default_params:
+      min_max_tokens: 1024
+  3:
+    name: "🧠 Premium"
+    preferred: ["claude-opus-5", "claude-opus-4-8", "glm-5.2"]
+    fallback: ["claude-sonnet-5"]
+    default_params:
+      min_max_tokens: 2048
+  4:
+    name: "🔎 Specialized"
+    preferred: ["kimi-k3", "claude-opus-5"]
+    fallback: ["kimi-k2.7-code", "claude-sonnet-5"]
+    default_params:
+      min_max_tokens: 2048
+  local:
+    name: "🖥️ Local"
+    preferred: ["deepseek-coder-v2:16b", "qwen2.5-coder:14b"]
+    # NO cloud fallback here — privacy.safe by default.
+    # Cloud fallback only happens if the user explicitly authorizes it
+    # in the prompt (see privacy.local_offline.override_keywords).
+    fallback: []
+
+# ============================================================================
+# CLASSIFICATION
+# ============================================================================
+classification:
+  confidence_threshold: 0.6
+  default_tier: 2
+
+  categories:
+    conceptual_design:
+      tier: 3
+      description: "System architecture, design patterns, trade-offs"
+      patterns:
+        # HIGH-CONFIDENCE (weight 1.0)
+        - pattern: "diseña.*?(sistema|arquitectura|soluci[óo]n|patr[óo]n)"
+          weight: 1.0
+        - pattern: "architect(ure)?.*?(for|of|proposal|decision)"
+          weight: 1.0
+        - pattern: "trade.off"
+          weight: 1.0
+        - pattern: "design pattern"
+          weight: 1.0
+        - pattern: "patr[óo]n.*?de.*?dise[ño]"
+          weight: 1.0
+        - pattern: "c[óo]mo.*?(debo|debería|conviene).*?(estructurar|organizar|separar)"
+          weight: 0.9
+        
+        # MEDIUM-CONFIDENCE (weight 0.5-0.7)
+        - pattern: "what.*?best.*?(approach|strategy|way).*(structure|design|architect)"
+          weight: 0.7
+        - pattern: "pros.*?(y|and).*?contras"
+          weight: 0.6
+        - pattern: "escala(r|bilidad)"
+          weight: 0.6
+        - pattern: "componentes.*?separa(r|dos)"
+          weight: 0.5
+        
+        # LOW-CONFIDENCE (weight 0.2-0.3)
+        - pattern: "\\b(microservi(ces|cios)|monolith|event.driven|serverless)\\b"
+          weight: 0.3
+        - pattern: "\\b(acoplamiento|cohesión|separación.de.concerns)\\b"
+          weight: 0.3
+        - pattern: "\\b(SOLID|DDD|CQRS)\\b"
+          weight: 0.3
+
+    specifications:
+      tier: 3
+      description: "Technical specs, API contracts, requirements"
+      patterns:
+        - pattern: "especificación|specification|spec"
+          weight: 0.8
+        - pattern: "API.*?contrato|API.*?contract"
+          weight: 0.9
+        - pattern: "interfaz|interface.*?diseño"
+          weight: 0.7
+        - pattern: "requisito|requirement"
+          weight: 0.6
+        - pattern: "documento.*?técnico|technical.*?doc"
+          weight: 0.8
+
+    main_code:
+      tier: 2
+      description: "Primary implementation, feature development"
+      patterns:
+        - pattern: "implement(a|a[rá]|ción)|implementar|desarrollar"
+          weight: 0.8
+        - pattern: "soporte.*?para|support.*?for"
+          weight: 0.8
+        - pattern: "función|function|método|method"
+          weight: 0.5
+        - pattern: "clase|class.*?(public|private|protected)"
+          weight: 0.5
+        - pattern: "lógica|logic"
+          weight: 0.4
+        - pattern: "loop|bucle|iteración"
+          weight: 0.4
+        - pattern: "autenticaci[óo]n|authentication"
+          weight: 0.6
+
+    quick_code:
+      tier: 1
+      description: "Snippets, boilerplate, auxiliary scripts"
+      patterns:
+        - pattern: "\\b(renam(e|ed|ing|ed?))\\b|\\b(renom(brar|bra|bré|brado|brando))\\b"
+          weight: 0.9
+        - pattern: "format(ea|éa)?|formatea"
+          weight: 0.9
+        - pattern: "añad(e|ir).*?(import|comentario|comment)"
+          weight: 0.8
+        - pattern: "cambia.*?(nombre|variable|tipo)"
+          weight: 0.8
+        - pattern: "convert(ir)?.*?(a|to)"
+          weight: 0.7
+        - pattern: "snippet|one.liner|one liner"
+          weight: 0.8
+        - pattern: "dame.*?(ejemplo|template|plantilla)"
+          weight: 0.6
+        - pattern: "genera.*?(línea|linea|boilerplate)"
+          weight: 0.7
+      negative_patterns:
+        - pattern: "refactor(iza|ización|ing)"
+          weight: -0.7
+        - pattern: "toda.*?(clase|aplicación|base de código)"
+          weight: -0.6
+
+    debug_review:
+      tier: 3
+      description: "Bug hunting, code review, performance"
+      patterns:
+        - pattern: "bug|error|fallo"
+          weight: 0.7
+        - pattern: "debug|depuración"
+          weight: 0.9
+        - pattern: "¿por qué|why.*?no|why.*?not|why.*?fail"
+          weight: 0.8
+        - pattern: "review|revisión.*?código|revisión.*?seguridad"
+          weight: 0.8
+        - pattern: "vulnerab(ilidades|le)|security"
+          weight: 0.9
+        - pattern: "performance|rendimiento|optimización"
+          weight: 0.7
+        - pattern: "race condition|deadlock"
+          weight: 0.9
+        - pattern: "issue|problema"
+          weight: 0.5
+
+    documentation:
+      tier: 1
+      description: "READMEs, docstrings, comments"
+      patterns:
+        - pattern: "README|documentación|documentation"
+          weight: 1.0
+        - pattern: "docstring|docstrings"
+          weight: 0.9
+        - pattern: "comentario|comment"
+          weight: 0.6
+        - pattern: "changelog|change log"
+          weight: 1.0
+        - pattern: "CHANGELOG"
+          weight: 1.0
+        - pattern: "guía|guide|tutorial"
+          weight: 0.7
+
+    tests:
+      tier: 2
+      description: "Unit tests, integration tests, fixtures"
+      patterns:
+        - pattern: "\\btest(s|ing)?\\b|\\bprueba(s)?\\b"
+          weight: 0.7
+        - pattern: "unittest|test suite"
+          weight: 0.9
+        - pattern: "fixture|mock"
+          weight: 0.8
+        - pattern: "assertion|assert"
+          weight: 0.7
+        - pattern: "cobertura|coverage"
+          weight: 0.8
+
+    hardware_hdl:
+      tier: 3
+      description: "Verilog, VHDL, FPGA, HDL"
+      patterns:
+        - pattern: "\\b(verilog|vhdl|hdl)\\b"
+          weight: 1.0
+        - pattern: "FPGA|ASIC"
+          weight: 0.9
+        - pattern: "hardware.*?(design|diseño)"
+          weight: 0.8
+        - pattern: "registro|register.*?(hdl|hardware)"
+          weight: 0.7
+
+    research:
+      tier: 4
+      description: "Investigation, feasibility, comparisons"
+      patterns:
+        - pattern: "investigar|research|investigate|investigación"
+          weight: 0.8
+        - pattern: "comparar|comparison|compare|ventajas.*?desventajas"
+          weight: 0.8
+        - pattern: "estado.*?arte|state.*?of.*?art"
+          weight: 0.9
+        - pattern: "viabilidad|viable|feasibility|es posible"
+          weight: 0.8
+        - pattern: "opciones|alternatives|options|cual.*?mejor"
+          weight: 0.7
+        - pattern: "Kubernetes|Docker|GraphQL|RabbitMQ"
+          weight: 0.5
+
+    local_offline:
+      tier: local
+      description: "Local/offline/privacy-sensitive"
+      patterns:
+        - pattern: "\\b(local|offline|sin internet|without.*?internet|sin.*?conexión)\\b"
+          weight: 1.0
+        - pattern: "\\b(local|offline|Ollama|ollama)\\b"
+          weight: 0.95
+        - pattern: "privacidad|privacy.*?(sensitive|crítica|m[áa]xima)"
+          weight: 0.9
+        - pattern: "(no|sin).*(llamar|invocar|conectar).*(api|external|nube|cloud|servidor)"
+          weight: 0.85
+
+  # Structural heuristics
+  heuristics:
+    short_prompt_threshold: 100
+    long_prompt_threshold: 1500
+    
+    # Score adjustments
+    short_prompt_boost:
+      quick_code: 0.3
+    
+    long_prompt_boost:
+      conceptual_design: 0.3
+      debug_review: 0.2
+    
+    imperative_verb_boost: 0.2
+    question_boost:
+      research: 0.2
+      conceptual_design: 0.15
+    
+    code_block_boost:
+      debug_review: 0.3
+      main_code: 0.2
+    
+    file_path_boost:
+      main_code: 0.2
+      debug_review: 0.2
+    
+    doc_keyword_boost:
+      documentation: 0.5
+    
+    hardware_keyword_boost:
+      hardware_hdl: 0.4
+    
+    local_keyword_boost:
+      local_offline: 0.8
+    
+    multi_file_boost:
+      conceptual_design: 0.2
+
+  # Local LLM fallback (disabled by default)
+  local_classifier:
+    enabled: false
+    model: "qwen2.5-coder:14b"
+    provider: "local_ollama"

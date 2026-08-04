@@ -1,0 +1,13 @@
+# Secrets — NEVER commit
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Router data (SQLite stats may contain prompt metadata)
+data/
+
+# OS
+.DS_Store
