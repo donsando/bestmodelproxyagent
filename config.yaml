@@ -5,6 +5,18 @@ server:
   request_timeout: 120  # seconds — passed to provider HTTP clients
 
 # ============================================================================
+# RESPONSE META — how the client sees which model answered
+# ============================================================================
+# append_footer: injects a short line at the end of assistant text
+#   (visible in chat; may pollute agent context — off by default).
+# include_headers: X-Router-* HTTP headers (recommended).
+# footer_template tokens: $model $display_name $category $tier $confidence $provider
+response_meta:
+  append_footer: true
+  include_headers: true
+  footer_template: "\n\n— routed: $model ($display_name) | $category | tier $tier | conf $confidence"
+
+# ============================================================================
 # PRIVACY — local_offline behavior
 # ============================================================================
 # If a prompt is classified as local_offline but no local provider (Ollama)
@@ -118,6 +130,66 @@ providers:
         cost_per_mtok_output: 0.87
 
   # ==========================================================================
+  # DIRECT PROVIDERS — connect to each model's own API.
+  # These are tried before OpenCode Zen for models that exist in both.
+  # ==========================================================================
+
+  # Grok (xAI) — OpenAI-compatible
+  # API key: https://console.x.ai/ → GROK_API_KEY
+  # Chat completions: POST /v1/chat/completions
+  grok:
+    type: "openai_compat"
+    base_url: "https://api.x.ai/v1"
+    api_key: "${GROK_API_KEY}"
+    models:
+      grok-4.5:
+        display_name: "Grok 4.5"
+        cost_per_mtok_input: 2.0
+        cost_per_mtok_output: 6.0
+      grok-build-0.1:
+        display_name: "Grok Build 0.1"
+        cost_per_mtok_input: 1.0
+        cost_per_mtok_output: 2.0
+
+  # Kimi (Moonshot AI) — OpenAI-compatible
+  # API key: https://platform.moonshot.cn/ → MOONSHOT_API_KEY
+  # kimi-k2.7-code always has thinking enabled; kimi-k3 uses reasoning_effort
+  kimi:
+    type: "openai_compat"
+    base_url: "https://api.moonshot.cn/v1"
+    api_key: "${MOONSHOT_API_KEY}"
+    models:
+      kimi-k3:
+        display_name: "Kimi K3 (Direct)"
+        cost_per_mtok_input: 3.0
+        cost_per_mtok_output: 15.0
+      kimi-k2.7-code:
+        display_name: "Kimi K2.7 Code (Direct)"
+        cost_per_mtok_input: 0.95
+        cost_per_mtok_output: 4.00
+
+  # Qwen (Alibaba DashScope) — OpenAI-compatible, international endpoint
+  # API key: https://bailian.console.aliyun.com/ → DASHSCOPE_API_KEY
+  # Uses dashscope-us (no workspace ID needed). Switch base_url for other regions.
+  qwen:
+    type: "openai_compat"
+    base_url: "https://dashscope-us.aliyuncs.com/compatible-mode/v1"
+    api_key: "${DASHSCOPE_API_KEY}"
+    models:
+      qwen3.8-max:
+        display_name: "Qwen 3.8 Max"
+        cost_per_mtok_input: 2.50
+        cost_per_mtok_output: 7.50
+      qwen3.7-plus:
+        display_name: "Qwen 3.7 Plus"
+        cost_per_mtok_input: 0.40
+        cost_per_mtok_output: 1.60
+      qwen3.7-flash:
+        display_name: "Qwen 3.7 Flash"
+        cost_per_mtok_input: 0.10
+        cost_per_mtok_output: 0.40
+
+  # ==========================================================================
   # OpenCode Zen — AI gateway with many curated models.
   # Only the models served at /zen/v1/chat/completions are OpenAI-compatible
   # and usable here (DeepSeek, MiniMax, GLM, Kimi, and the free models).
@@ -130,13 +202,25 @@ providers:
     base_url: "https://opencode.ai/zen/v1"
     api_key: "${OPENCODE_API_KEY}"
     models:
-      # --- Free models (great for Tier 1 / quick tasks) ---
+      # --- Free models (great for Tier 1 / quick tasks / Layer-3 classify) ---
       big-pickle:
         display_name: "Big Pickle (Free)"
         cost_per_mtok_input: 0.0
         cost_per_mtok_output: 0.0
       deepseek-v4-flash-free:
         display_name: "DeepSeek V4 Flash (Free)"
+        cost_per_mtok_input: 0.0
+        cost_per_mtok_output: 0.0
+      ling-3.0-flash-free:
+        display_name: "Ling 3.0 Flash (Free)"
+        cost_per_mtok_input: 0.0
+        cost_per_mtok_output: 0.0
+      north-mini-code-free:
+        display_name: "North Mini Code (Free)"
+        cost_per_mtok_input: 0.0
+        cost_per_mtok_output: 0.0
+      mimo-v2.5-free:
+        display_name: "MiMo V2.5 (Free)"
         cost_per_mtok_input: 0.0
         cost_per_mtok_output: 0.0
       # --- Cheap paid ---
@@ -196,27 +280,27 @@ providers:
 tiers:
   1:
     name: "⚡ Fast & Cheap"
-    preferred: ["deepseek-v4-flash-free", "deepseek-v4-flash", "big-pickle"]
-    fallback: ["deepseek-v4-pro", "claude-haiku-4-5"]
+    preferred: ["deepseek-v4-flash-free", "big-pickle", "qwen3.7-flash", "deepseek-v4-flash"]
+    fallback: ["claude-haiku-4-5", "deepseek-v4-pro", "ling-3.0-flash-free", "big-pickle"]
     default_params:
       min_max_tokens: 512
       thinking: false
   2:
     name: "💻 Balanced"
-    preferred: ["claude-sonnet-5", "kimi-k2.7-code", "deepseek-v4-pro"]
-    fallback: ["claude-opus-5"]
+    preferred: ["claude-sonnet-5", "kimi-k2.7-code", "qwen3.7-plus", "deepseek-v4-pro"]
+    fallback: ["claude-opus-5", "qwen3.8-max", "big-pickle", "deepseek-v4-flash-free", "north-mini-code-free"]
     default_params:
       min_max_tokens: 1024
   3:
     name: "🧠 Premium"
-    preferred: ["claude-opus-5", "claude-opus-4-8", "glm-5.2"]
-    fallback: ["claude-sonnet-5"]
+    preferred: ["claude-opus-5", "qwen3.8-max", "grok-4.5", "glm-5.2"]
+    fallback: ["claude-sonnet-5", "kimi-k3", "kimi-k2.7-code", "big-pickle", "deepseek-v4-flash-free", "north-mini-code-free"]
     default_params:
       min_max_tokens: 2048
   4:
-    name: "🔎 Specialized"
-    preferred: ["kimi-k3", "claude-opus-5"]
-    fallback: ["kimi-k2.7-code", "claude-sonnet-5"]
+    name: "🔎 Research"
+    preferred: ["kimi-k3", "claude-opus-5", "grok-4.5"]
+    fallback: ["claude-sonnet-5", "big-pickle", "deepseek-v4-flash-free", "north-mini-code-free"]
     default_params:
       min_max_tokens: 2048
   local:
@@ -234,12 +318,25 @@ classification:
   confidence_threshold: 0.6
   default_tier: 2
 
+  # Layer 3: optional LLM reclassify on low confidence (opt-in).
+  # Requires OPENCODE_API_KEY. Free models still need auth; some may retain data.
+  llm_classifier:
+    enabled: false
+    provider: "opencode_zen"
+    model: "big-pickle"
+    fallback_models: ["ling-3.0-flash-free", "north-mini-code-free"]
+    max_tokens: 64
+    temperature: 0.0
+    timeout_seconds: 5.0
+    max_prompt_chars: 2000
+    fail_cooldown_seconds: 60.0
+    max_consecutive_failures: 3
+
   categories:
     conceptual_design:
       tier: 3
       description: "System architecture, design patterns, trade-offs"
       patterns:
-        # HIGH-CONFIDENCE (weight 1.0)
         - pattern: "diseña.*?(sistema|arquitectura|soluci[óo]n|patr[óo]n)"
           weight: 1.0
         - pattern: "architect(ure)?.*?(for|of|proposal|decision)"
@@ -252,8 +349,6 @@ classification:
           weight: 1.0
         - pattern: "c[óo]mo.*?(debo|debería|conviene).*?(estructurar|organizar|separar)"
           weight: 0.9
-        
-        # MEDIUM-CONFIDENCE (weight 0.5-0.7)
         - pattern: "what.*?best.*?(approach|strategy|way).*(structure|design|architect)"
           weight: 0.7
         - pattern: "pros.*?(y|and).*?contras"
@@ -262,20 +357,28 @@ classification:
           weight: 0.6
         - pattern: "componentes.*?separa(r|dos)"
           weight: 0.5
-        
-        # LOW-CONFIDENCE (weight 0.2-0.3)
         - pattern: "\\b(microservi(ces|cios)|monolith|event.driven|serverless)\\b"
           weight: 0.3
-        - pattern: "\\b(acoplamiento|cohesión|separación.de.concerns)\\b"
+        - pattern: "\\b(acoplamiento|cohesi[óo]n|separaci[óo]n.de.concerns)\\b"
           weight: 0.3
         - pattern: "\\b(SOLID|DDD|CQRS)\\b"
           weight: 0.3
+        - pattern: "arquitectura|architecture"
+          weight: 0.7
+        - pattern: "c[óo]mo.*?(organiz[a-z]+|diseñ[a-z]+|estructur[a-z]+).*?(c[óo]digo|proyecto|sistema)"
+          weight: 0.8
+        - pattern: "high.level.*?design|diseño.*?alto.*?nivel"
+          weight: 0.8
+        - pattern: "decisi[óo]n.*?t[ée]cnica|technical.*?decision"
+          weight: 0.7
+        - pattern: "capas|layers|m[óo]dulos|modules.*?(separar|dividir|organizar)"
+          weight: 0.5
 
     specifications:
       tier: 3
       description: "Technical specs, API contracts, requirements"
       patterns:
-        - pattern: "especificación|specification|spec"
+        - pattern: "especificación|specification|\\bspec\\b"
           weight: 0.8
         - pattern: "API.*?contrato|API.*?contract"
           weight: 0.9
@@ -283,8 +386,14 @@ classification:
           weight: 0.7
         - pattern: "requisito|requirement"
           weight: 0.6
-        - pattern: "documento.*?técnico|technical.*?doc"
+        - pattern: "documento.*?t[ée]cnico|technical.*?doc"
           weight: 0.8
+        - pattern: "OpenAPI|Swagger|JSON.?Schema|protobuf|gRPC.*?contract"
+          weight: 0.9
+        - pattern: "define.*?(el|la|the).*?(contrato|schema|interface|endpoint)"
+          weight: 0.7
+        - pattern: "acceptance criteria|criterios.*?aceptaci[óo]n"
+          weight: 0.7
 
     main_code:
       tier: 2
@@ -294,26 +403,36 @@ classification:
           weight: 0.8
         - pattern: "soporte.*?para|support.*?for"
           weight: 0.8
-        - pattern: "función|function|método|method"
+        - pattern: "funci[óo]n|function|m[ée]todo|method"
           weight: 0.5
         - pattern: "clase|class.*?(public|private|protected)"
           weight: 0.5
-        - pattern: "lógica|logic"
+        - pattern: "l[óo]gica|logic"
           weight: 0.4
-        - pattern: "loop|bucle|iteración"
+        - pattern: "loop|bucle|iteraci[óo]n"
           weight: 0.4
         - pattern: "autenticaci[óo]n|authentication"
+          weight: 0.6
+        - pattern: "a[ñn]ade.*?la.*?(feature|funcionalidad|endpoint|ruta)"
+          weight: 0.8
+        - pattern: "monta|cablea|wire.?up|hook.?up"
+          weight: 0.6
+        - pattern: "crea.*?(el|la|un|una).*?(endpoint|handler|servicio|service|m[óo]dulo)"
+          weight: 0.7
+        - pattern: "refactor(iza|izaci[óo]n|ing)"
+          weight: 0.7
+        - pattern: "integra|integraci[óo]n.*?(con|with)"
           weight: 0.6
 
     quick_code:
       tier: 1
       description: "Snippets, boilerplate, auxiliary scripts"
       patterns:
-        - pattern: "\\b(renam(e|ed|ing|ed?))\\b|\\b(renom(brar|bra|bré|brado|brando))\\b"
+        - pattern: "\\b(renam(e|ed|ing)?)\\b|\\b(renom(brar|bra|br[ée]|brado|brando))\\b"
           weight: 0.9
-        - pattern: "format(ea|éa)?|formatea"
+        - pattern: "format(ea|[ée]a)?|formatea"
           weight: 0.9
-        - pattern: "añad(e|ir).*?(import|comentario|comment)"
+        - pattern: "a[ñn]ad(e|ir).*?(import|comentario|comment)"
           weight: 0.8
         - pattern: "cambia.*?(nombre|variable|tipo)"
           weight: 0.8
@@ -323,13 +442,23 @@ classification:
           weight: 0.8
         - pattern: "dame.*?(ejemplo|template|plantilla)"
           weight: 0.6
-        - pattern: "genera.*?(línea|linea|boilerplate)"
+        - pattern: "genera.*?(l[íi]nea|linea|boilerplate)"
           weight: 0.7
+        - pattern: "ponle|pon.*?el.*?nombre|haz.*?un.*?(one.?liner|snippet)"
+          weight: 0.7
+        - pattern: "typo|corrige.*?el.*?typo|fix.*?typo"
+          weight: 0.8
+        - pattern: "indent(a|aci[óo]n)|ord[eé]na.*?imports"
+          weight: 0.7
+        - pattern: "peque[ñn]o.*?cambio|minor.*?change|quick.*?fix"
+          weight: 0.6
       negative_patterns:
-        - pattern: "refactor(iza|ización|ing)"
+        - pattern: "refactor(iza|izaci[óo]n|ing).*?(toda|entire|whole|completo)"
           weight: -0.7
-        - pattern: "toda.*?(clase|aplicación|base de código)"
+        - pattern: "toda.*?(clase|aplicaci[óo]n|base de c[óo]digo)"
           weight: -0.6
+        - pattern: "arquitectura|architecture|dise[ñn]a.*?sistema"
+          weight: -0.5
 
     debug_review:
       tier: 3
@@ -337,37 +466,61 @@ classification:
       patterns:
         - pattern: "bug|error|fallo"
           weight: 0.7
-        - pattern: "debug|depuración"
+        - pattern: "debug|depuraci[óo]n"
           weight: 0.9
-        - pattern: "¿por qué|why.*?no|why.*?not|why.*?fail"
+        - pattern: "¿por qu[ée]|why.*?no|why.*?not|why.*?fail"
           weight: 0.8
-        - pattern: "review|revisión.*?código|revisión.*?seguridad"
+        - pattern: "review|revisi[óo]n.*?c[óo]digo|revisi[óo]n.*?seguridad"
           weight: 0.8
         - pattern: "vulnerab(ilidades|le)|security"
           weight: 0.9
-        - pattern: "performance|rendimiento|optimización"
+        - pattern: "performance|rendimiento|optimizaci[óo]n"
           weight: 0.7
         - pattern: "race condition|deadlock"
           weight: 0.9
         - pattern: "issue|problema"
           weight: 0.5
+        - pattern: "no compila|doesn.?t compile|TypeError|AttributeError|NullPointer|segfault"
+          weight: 0.9
+        - pattern: "stack.?trace|traceback|exception"
+          weight: 0.8
+        - pattern: "me revienta|se rompe|crashea|crashes"
+          weight: 0.8
+        - pattern: "memory leak|fuga.*?memoria|OOM|out of memory"
+          weight: 0.8
+        - pattern: "code review|revisa.*?este.*?c[óo]digo"
+          weight: 0.8
+      negative_patterns:
+        - pattern: "documenta.*?el.*?bug|write.*?about.*?the.*?bug"
+          weight: -0.5
 
     documentation:
       tier: 1
       description: "READMEs, docstrings, comments"
       patterns:
-        - pattern: "README|documentación|documentation"
+        - pattern: "README|documentaci[óo]n|documentation"
           weight: 1.0
         - pattern: "docstring|docstrings"
           weight: 0.9
-        - pattern: "comentario|comment"
+        - pattern: "comentar(io)?|comment|comenta[rs]?|coménta[lm]e?"
           weight: 0.6
         - pattern: "changelog|change log"
           weight: 1.0
         - pattern: "CHANGELOG"
           weight: 1.0
-        - pattern: "guía|guide|tutorial"
+        - pattern: "gu[íi]a|guide|tutorial"
           weight: 0.7
+        - pattern: "\\bexpl[ií]c[aáéí].*?(c[óo]digo|m[eé]todo|algoritmo|funci[óo]n)|explain.*?this.*?(code|method|function|algorithm)"
+          weight: 0.7
+        - pattern: "comenta.*?esto|add.*?comments"
+          weight: 0.7
+        - pattern: "escribe.*?docs|write.*?docs"
+          weight: 0.8
+      negative_patterns:
+        - pattern: "documenta.*?el.*?(bug|error|fallo)"
+          weight: -0.6
+        - pattern: "API.*?contrato|OpenAPI|especificación.*?t[ée]cnica"
+          weight: -0.5
 
     tests:
       tier: 2
@@ -383,6 +536,14 @@ classification:
           weight: 0.7
         - pattern: "cobertura|coverage"
           weight: 0.8
+        - pattern: "pytest|jest|vitest|mocha|junit"
+          weight: 0.8
+        - pattern: "caso.*?borde|edge.?case|corner.?case"
+          weight: 0.7
+        - pattern: "test.*?de.*?integraci[óo]n|integration.?test"
+          weight: 0.9
+        - pattern: "escribe.*?(los|unas|unos).*?pruebas|write.*?(unit.)?tests"
+          weight: 0.8
 
     hardware_hdl:
       tier: 3
@@ -392,16 +553,18 @@ classification:
           weight: 1.0
         - pattern: "FPGA|ASIC"
           weight: 0.9
-        - pattern: "hardware.*?(design|diseño)"
+        - pattern: "hardware.*?(design|dise[ñn]o)"
           weight: 0.8
         - pattern: "registro|register.*?(hdl|hardware)"
           weight: 0.7
+        - pattern: "SystemVerilog|RTL|bitstream"
+          weight: 0.8
 
     research:
       tier: 4
       description: "Investigation, feasibility, comparisons"
       patterns:
-        - pattern: "investigar|research|investigate|investigación"
+        - pattern: "investigar|research|investigate|investigaci[óo]n"
           weight: 0.8
         - pattern: "comparar|comparison|compare|ventajas.*?desventajas"
           weight: 0.8
@@ -413,59 +576,73 @@ classification:
           weight: 0.7
         - pattern: "Kubernetes|Docker|GraphQL|RabbitMQ"
           weight: 0.5
+        - pattern: "qu[ée].*?(opinas|piensas|recomiendas)|what.*?do.*?you.*?(think|recommend)"
+          weight: 0.7
+        - pattern: "pros.*?and.*?cons|ventajas.*?e.*?inconvenientes"
+          weight: 0.8
+        - pattern: "eval[uú]a|evaluate|benchmark"
+          weight: 0.6
+        - pattern: "no.*?lo.*?ves.*?necesario|is.*?it.*?worth|vale.*?la.*?pena"
+          weight: 0.6
 
     local_offline:
       tier: local
       description: "Local/offline/privacy-sensitive"
       patterns:
-        - pattern: "\\b(local|offline|sin internet|without.*?internet|sin.*?conexión)\\b"
+        - pattern: "\\b(local|offline|sin internet|without.*?internet|sin.*?conexi[óo]n)\\b"
           weight: 1.0
         - pattern: "\\b(local|offline|Ollama|ollama)\\b"
           weight: 0.95
-        - pattern: "privacidad|privacy.*?(sensitive|crítica|m[áa]xima)"
+        - pattern: "privacidad|privacy.*?(sensitive|cr[íi]tica|m[áa]xima)"
           weight: 0.9
         - pattern: "(no|sin).*(llamar|invocar|conectar).*(api|external|nube|cloud|servidor)"
           weight: 0.85
+        - pattern: "no.*?(salga|env[ií]es|envies).*?(a|de).*?(la )?nube|keep.*?on.?device"
+          weight: 0.9
+        - pattern: "datos.*?sensibles|sensitive.*?data|PII|confidencial"
+          weight: 0.7
 
   # Structural heuristics
   heuristics:
     short_prompt_threshold: 100
     long_prompt_threshold: 1500
-    
-    # Score adjustments
+
     short_prompt_boost:
       quick_code: 0.3
-    
+
     long_prompt_boost:
       conceptual_design: 0.3
       debug_review: 0.2
-    
+
     imperative_verb_boost: 0.2
     question_boost:
       research: 0.2
       conceptual_design: 0.15
-    
+
     code_block_boost:
       debug_review: 0.3
       main_code: 0.2
-    
+
     file_path_boost:
       main_code: 0.2
       debug_review: 0.2
-    
+
     doc_keyword_boost:
       documentation: 0.5
-    
+
     hardware_keyword_boost:
       hardware_hdl: 0.4
-    
+
     local_keyword_boost:
       local_offline: 0.8
-    
+
     multi_file_boost:
       conceptual_design: 0.2
 
-  # Local LLM fallback (disabled by default)
+    stack_trace_boost:
+      debug_review: 0.4
+
+  # Legacy local Ollama classifier (disabled; prefer llm_classifier above)
   local_classifier:
     enabled: false
     model: "qwen2.5-coder:14b"

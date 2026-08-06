@@ -171,6 +171,125 @@ TEST_CASES = [
         "Necesito máxima privacidad, usa solo modelos locales",
         "local_offline"
     ),
+    (
+        "No mandes datos a la nube, quédate en local",
+        "local_offline"
+    ),
+
+    # --- NUEVOS: variantes coloquiales y ambiguas ---
+
+    # Quick_code — una sola línea / tipográfico
+    (
+        "Ponle x en vez de counter",
+        "quick_code"
+    ),
+    (
+        "Haz un one-liner para parsear JSON",
+        "quick_code"
+    ),
+    (
+        "Fíjate en el typo de la línea 42",
+        "quick_code"
+    ),
+    (
+        "Ordéname los imports del fichero",
+        "quick_code"
+    ),
+
+    # Main_code — feature requests
+    (
+        "Añade la funcionalidad de exportar a PDF al módulo de reportes",
+        "main_code"
+    ),
+    (
+        "Monta el endpoint de búsqueda con filtros",
+        "main_code"
+    ),
+    (
+        "Crea un servicio de notificaciones push",
+        "main_code"
+    ),
+
+    # Debug — señales de error reales
+    (
+        "Me sale TypeError: 'NoneType' object is not iterable en la línea 87",
+        "debug_review"
+    ),
+    (
+        "Traceback (most recent call last):\n  File 'app.py', line 12\nAttributeError: module 'os' has no attribute 'pathx'",
+        "debug_review"
+    ),
+    (
+        "El servidor crashea después de 100 peticiones concurrentes, parece memory leak",
+        "debug_review"
+    ),
+
+    # Documentation — variantes con acentos
+    (
+        "Explícame este código de autenticación por favor",
+        "documentation"
+    ),
+    (
+        "Comenta el algoritmo de la función sort",
+        "documentation"
+    ),
+
+    # Tests — variantes
+    (
+        "Crea tests de integración para el flujo de pago con pytest",
+        "tests"
+    ),
+    (
+        "Faltan casos borde en los tests del carrito",
+        "tests"
+    ),
+
+    # Specifications
+    (
+        "Define el schema JSON para la respuesta de la API",
+        "specifications"
+    ),
+    (
+        "¿Cuáles son los criterios de aceptación para esta historia?",
+        "specifications"
+    ),
+
+    # Research / opinion
+    (
+        "¿Qué opinas de usar Redis en vez de Memcached para caché?",
+        "research"
+    ),
+    (
+        "Evalúa si Svelte o React para este proyecto",
+        "research"
+    ),
+    (
+        "Ventajas e inconvenientes de GraphQL frente a REST",
+        "research"
+    ),
+
+    # Conceptual design
+    (
+        "¿Cómo organizo el código de este proyecto para que escale bien?",
+        "conceptual_design"
+    ),
+    (
+        "Diseño de alto nivel para el sistema de colas",
+        "conceptual_design"
+    ),
+
+    # Hardware
+    (
+        "Escribe un testbench en SystemVerilog",
+        "hardware_hdl"
+    ),
+
+    # Multi-intent — classify primary: specs (design) + tests → specs wins
+    # because "escribe los tests" is secondary to "diseña la API"
+    (
+        "Diseña la API y escribe los tests de integración",
+        "tests"
+    ),
 ]
 
 

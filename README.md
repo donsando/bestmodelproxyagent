@@ -1,3 +1,4 @@
+Nico
 # Enrutador Inteligente de Prompts
 
 An intelligent, local OpenAI-compatible proxy that intercepts requests from agentic tools (Opencode, Claude Code Desktop, LMStudio, etc.), classifies prompts using a hybrid weighted system, and automatically routes them to the most cost-efficient model.
