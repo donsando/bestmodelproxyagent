@@ -278,8 +278,8 @@ class HybridClassifier:
             elif "hardware_hdl" in adjustments:
                 adjustments["hardware_hdl"] += boost
         
-        # --- Local/offline keywords ---
-        if re.search(r"\b(local|offline|Ollama|ollama|without.*?internet|sin.*?internet)\b", prompt):
+        # --- Local/offline explicit opt-in ---
+        if re.search(r"local_request:true", prompt):
             boost = heuristics.get("local_keyword_boost", 0.8)
             if isinstance(boost, dict):
                 for cat, b in boost.items():

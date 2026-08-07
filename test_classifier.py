@@ -154,25 +154,17 @@ TEST_CASES = [
         "research"
     ),
     
-    # Local/Offline
+    # Local/Offline — only triggered by explicit local_request:true
     (
-        "Procesa esto localmente sin llamar a APIs externas",
+        "local_request:true Procesa esto localmente sin APIs externas",
         "local_offline"
     ),
     (
-        "Dame una solución que funcione sin internet",
+        "local_request:true Dame una solución en local con Ollama",
         "local_offline"
     ),
     (
-        "Usa Ollama para procesar esto localmente",
-        "local_offline"
-    ),
-    (
-        "Necesito máxima privacidad, usa solo modelos locales",
-        "local_offline"
-    ),
-    (
-        "No mandes datos a la nube, quédate en local",
+        "local_request:true procesa estos datos sensibles con máxima privacidad",
         "local_offline"
     ),
 

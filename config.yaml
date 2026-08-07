@@ -587,20 +587,10 @@ classification:
 
     local_offline:
       tier: local
-      description: "Local/offline/privacy-sensitive"
+      description: "Local/offline/privacy-sensitive — only triggered by explicit opt-in"
       patterns:
-        - pattern: "\\b(local|offline|sin internet|without.*?internet|sin.*?conexi[óo]n)\\b"
+        - pattern: "local_request:true"
           weight: 1.0
-        - pattern: "\\b(local|offline|Ollama|ollama)\\b"
-          weight: 0.95
-        - pattern: "privacidad|privacy.*?(sensitive|cr[íi]tica|m[áa]xima)"
-          weight: 0.9
-        - pattern: "(no|sin).*(llamar|invocar|conectar).*(api|external|nube|cloud|servidor)"
-          weight: 0.85
-        - pattern: "no.*?(salga|env[ií]es|envies).*?(a|de).*?(la )?nube|keep.*?on.?device"
-          weight: 0.9
-        - pattern: "datos.*?sensibles|sensitive.*?data|PII|confidencial"
-          weight: 0.7
 
   # Structural heuristics
   heuristics:
