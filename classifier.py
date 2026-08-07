@@ -278,8 +278,8 @@ class HybridClassifier:
             elif "hardware_hdl" in adjustments:
                 adjustments["hardware_hdl"] += boost
         
-        # --- Local/offline keywords ---
-        if re.search(r"\b(local|offline|Ollama|ollama|without.*?internet|sin.*?internet)\b", prompt):
+        # --- Local/offline explicit opt-in ---
+        if re.search(r"local_request:true", prompt):
             boost = heuristics.get("local_keyword_boost", 0.8)
             if isinstance(boost, dict):
                 for cat, b in boost.items():
@@ -291,10 +291,81 @@ class HybridClassifier:
         # --- Multi-file/component detection ---
         if len(re.findall(r"\b[a-z_]\w+\.(py|js|ts|java|cpp)", prompt, re.IGNORECASE)) > 3:
             boost = heuristics.get("multi_file_boost", 0.2)
-            if "conceptual_design" in adjustments:
+            if isinstance(boost, dict):
+                for cat, b in boost.items():
+                    if cat in adjustments:
+                        adjustments[cat] += b
+            elif "conceptual_design" in adjustments:
                 adjustments["conceptual_design"] += boost
-        
+
+        # --- Stack trace / exception signatures ---
+        if re.search(
+            r"(Traceback \(most recent call last\)|Exception in thread|"
+            r"at [\w.$]+\([\w.]+:\d+\)|TypeError:|AttributeError:|"
+            r"NullPointerException|FATAL ERROR|panic:)",
+            prompt,
+            re.IGNORECASE,
+        ):
+            boost = heuristics.get("stack_trace_boost", 0.4)
+            if isinstance(boost, dict):
+                for cat, b in boost.items():
+                    if cat in adjustments:
+                        adjustments[cat] += b
+            elif "debug_review" in adjustments:
+                adjustments["debug_review"] += boost
+
         return adjustments
+
+    @staticmethod
+    def extract_prompt_from_messages(messages: list, max_history: int = 4) -> str:
+        """
+        Build classification text from chat messages.
+
+        Prioritizes the last user message, then appends limited recent
+        context (file paths, code fences, other user turns) so multi-turn
+        agent requests classify better than last-message-only.
+        """
+        if not messages:
+            return ""
+
+        last_user = ""
+        recent_bits: list[str] = []
+
+        for msg in reversed(messages):
+            role = msg.get("role", "")
+            content = msg.get("content", "")
+            if isinstance(content, list):
+                content = " ".join(
+                    part.get("text", "")
+                    for part in content
+                    if isinstance(part, dict) and part.get("type") == "text"
+                )
+            if not isinstance(content, str) or not content.strip():
+                continue
+
+            if role == "user" and not last_user:
+                last_user = content
+                continue
+
+            if len(recent_bits) >= max_history:
+                break
+
+            # Keep only signal-rich context from prior turns
+            if role in ("user", "system") or "```" in content or re.search(
+                r"([/\\]\w+)+\.(py|js|ts|tsx|jsx|java|cpp|c|go|rs|rb)", content
+            ):
+                recent_bits.append(content[:500])
+
+        if not last_user and recent_bits:
+            last_user = recent_bits[0]
+            recent_bits = recent_bits[1:]
+
+        if not recent_bits:
+            return last_user
+
+        context = "\n".join(reversed(recent_bits))
+        # Weight last user message higher by placing it last (patterns scan full text)
+        return f"{context}\n\n{last_user}"
     
     def get_category_info(self, category_id: str) -> dict:
         """

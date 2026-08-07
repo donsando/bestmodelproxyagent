@@ -51,12 +51,38 @@ class CategoryConfig(BaseModel):
     negative_patterns: list[PatternConfig] = []
 
 
+class LLMClassifierConfig(BaseModel):
+    """Optional Layer-3 classifier (called only on low-confidence prompts)."""
+    enabled: bool = False
+    provider: str = "opencode_zen"
+    model: str = "big-pickle"
+    fallback_models: list[str] = Field(default_factory=list)
+    max_tokens: int = 64
+    temperature: float = 0.0
+    timeout_seconds: float = 5.0
+    max_prompt_chars: int = 2000
+    fail_cooldown_seconds: float = 60.0
+    max_consecutive_failures: int = 3
+
+
+class ResponseMetaConfig(BaseModel):
+    """How the router exposes which model handled a request."""
+    append_footer: bool = False
+    include_headers: bool = True
+    # Use $model / $category / $tier / $confidence / $provider / $display_name
+    # (dollar tokens avoid YAML brace collisions).
+    footer_template: str = (
+        "\n\n— routed: $model ($display_name) | $category | tier $tier | conf $confidence"
+    )
+
+
 class ClassificationConfig(BaseModel):
     confidence_threshold: float = 0.6
     default_tier: int = 2
     categories: Dict[str, CategoryConfig]
     heuristics: Optional[Dict[str, Any]] = None
     local_classifier: Optional[Dict[str, Any]] = None
+    llm_classifier: Optional[LLMClassifierConfig] = None
 
 
 class TierConfig(BaseModel):
@@ -72,6 +98,7 @@ class FullConfig(BaseModel):
     tiers: Dict[int | str, TierConfig]
     classification: ClassificationConfig
     privacy: Optional[Dict[str, Any]] = None
+    response_meta: Optional[ResponseMetaConfig] = None
 
 
 def interpolate_env_vars(value: Any, _missing: set[str] = None) -> Any:

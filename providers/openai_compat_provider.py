@@ -66,7 +66,7 @@ class OpenAICompatProvider(Provider):
             request_body["max_tokens"] = max_tokens
 
         # Add any extra kwargs
-        for key in ["top_p", "top_k", "frequency_penalty", "presence_penalty", "stop"]:
+        for key in ["top_p", "top_k", "frequency_penalty", "presence_penalty", "stop", "tools", "tool_choice"]:
             if key in kwargs:
                 request_body[key] = kwargs[key]
 
@@ -92,13 +92,11 @@ class OpenAICompatProvider(Provider):
             
             data = response.json()
             
-            # Convert to standard format
+            # Convert to standard format (preserve tool_calls if present)
+            raw_message = data["choices"][0].get("message", {})
             choice = CompletionChoice(
                 index=0,
-                message={
-                    "role": "assistant",
-                    "content": data["choices"][0]["message"]["content"]
-                },
+                message=raw_message,
                 finish_reason=data["choices"][0].get("finish_reason", "stop")
             )
             
@@ -120,28 +118,31 @@ class OpenAICompatProvider(Provider):
     
     async def _stream_complete(self, request_body: dict) -> AsyncGenerator:
         """Handle streaming completion with Server-Sent Events."""
+        last_finish_reason = None
         try:
             async with self.client.stream("POST", "/chat/completions", json=request_body) as response:
                 response.raise_for_status()
-                
+
                 # SSE stream
                 async for line in response.aiter_lines():
                     if not line or line.startswith(":"):
                         continue
-                    
+
                     if line.startswith("data: "):
                         data_str = line[6:]
-                        
+
                         if data_str == "[DONE]":
-                            yield {"choices": [{"finish_reason": "stop"}]}
+                            yield {"choices": [{"finish_reason": last_finish_reason or "stop"}]}
                             break
-                        
+
                         try:
                             event_data = json.loads(data_str)
-                            
+
                             # Forward the delta if present
                             if event_data.get("choices"):
                                 choice = event_data["choices"][0]
+                                if choice.get("finish_reason"):
+                                    last_finish_reason = choice["finish_reason"]
                                 if choice.get("delta"):
                                     yield {
                                         "choices": [{
@@ -149,7 +150,7 @@ class OpenAICompatProvider(Provider):
                                             "index": choice.get("index", 0)
                                         }]
                                     }
-                        
+
                         except json.JSONDecodeError:
                             continue
         
